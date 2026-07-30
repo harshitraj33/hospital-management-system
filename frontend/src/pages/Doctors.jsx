@@ -241,7 +241,7 @@ export const Doctors = () => {
               <div className="mt-4 pt-3 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] text-slate-400 uppercase font-semibold">Consultation Fee</span>
-                  <p className="text-base font-extrabold text-slate-900 dark:text-white">${d.consultation_fee}</p>
+                  <p className="text-base font-extrabold text-slate-900 dark:text-white">₹{d.consultation_fee}</p>
                 </div>
 
                 {isAdmin && (
@@ -377,7 +377,7 @@ export const Doctors = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Fee ($)</label>
+              <label className="block font-semibold mb-1">Fee (₹)</label>
               <input
                 type="number"
                 required

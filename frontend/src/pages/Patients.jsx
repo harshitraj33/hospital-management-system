@@ -376,7 +376,7 @@ export const Patients = () => {
                 required
                 value={formData.full_name}
                 onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                placeholder="e.g. Eleanor Vance"
+                placeholder="e.g. Rajesh Kumar"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -429,7 +429,7 @@ export const Patients = () => {
                 required
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="+1 (555) 0199"
+                placeholder="+91 98765-43210"
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -451,7 +451,7 @@ export const Patients = () => {
               type="text"
               value={formData.emergency_contact}
               onChange={(e) => setFormData({ ...formData, emergency_contact: e.target.value })}
-              placeholder="Spouse / Relative (+1 555-0123)"
+              placeholder="Spouse / Relative (+91 98765-43210)"
               className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-blue-500"
             />
           </div>

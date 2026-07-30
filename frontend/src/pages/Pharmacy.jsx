@@ -5,6 +5,7 @@ import { Toast } from '../components/common/Toast';
 import { Pagination } from '../components/common/Pagination';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Badge } from '../components/common/Badge';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { 
   Pill, 
   Plus, 
@@ -31,6 +32,7 @@ export const Pharmacy = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [toast, setToast] = useState({ message: '', type: 'success' });
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -138,19 +140,31 @@ export const Pharmacy = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Remove this medicine from inventory?')) return;
+    setConfirmDelete({ open: true, id });
+  };
+
+  const doDelete = async () => {
     try {
-      await pharmacyService.deleteItem(id);
+      await pharmacyService.deleteItem(confirmDelete.id);
       setToast({ message: 'Item deleted from inventory', type: 'success' });
       fetchInventory();
     } catch (err) {
       setToast({ message: 'Failed to delete item', type: 'error' });
+    } finally {
+      setConfirmDelete({ open: false, id: null });
     }
   };
 
   return (
     <div className="space-y-6 animate-fade-in">
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />
+      <ConfirmDialog
+        isOpen={confirmDelete.open}
+        onClose={() => setConfirmDelete({ open: false, id: null })}
+        onConfirm={doDelete}
+        title="Delete Inventory Item"
+        message="Are you sure you want to permanently remove this medicine from the inventory?"
+      />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -244,7 +258,7 @@ export const Pharmacy = () => {
                         {item.stock_quantity} units
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-bold">${item.unit_price.toFixed(2)}</td>
+                    <td className="py-3.5 px-4 font-bold">₹{item.unit_price.toFixed(2)}</td>
                     <td className="py-3.5 px-4">
                       <p className="font-mono text-[11px]">{item.batch_number}</p>
                       <span className="text-[10px] text-slate-400">Exp: {item.expiry_date}</span>
@@ -368,7 +382,7 @@ export const Pharmacy = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Unit Price ($) *</label>
+              <label className="block font-semibold mb-1">Unit Price (₹) *</label>
               <input
                 type="number"
                 required

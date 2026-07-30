@@ -7,6 +7,7 @@ import { Toast } from '../components/common/Toast';
 import { Pagination } from '../components/common/Pagination';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Badge } from '../components/common/Badge';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { 
   Calendar, 
   Plus, 
@@ -34,6 +35,7 @@ export const Appointments = () => {
   const [toast, setToast] = useState({ message: '', type: 'success' });
 
   // Lookup lists for form selects
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
   const [patientsList, setPatientsList] = useState([]);
   const [doctorsList, setDoctorsList] = useState([]);
 
@@ -127,19 +129,32 @@ export const Appointments = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Cancel and delete this appointment booking?')) return;
+    setConfirmDelete({ open: true, id });
+  };
+
+  const doDelete = async () => {
     try {
-      await appointmentService.deleteAppointment(id);
+      await appointmentService.deleteAppointment(confirmDelete.id);
       setToast({ message: 'Appointment deleted', type: 'success' });
       fetchAppointments();
     } catch (err) {
       setToast({ message: 'Failed to delete appointment', type: 'error' });
+    } finally {
+      setConfirmDelete({ open: false, id: null });
     }
   };
 
   return (
     <div className="space-y-6 animate-fade-in">
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />
+      <ConfirmDialog
+        isOpen={confirmDelete.open}
+        onClose={() => setConfirmDelete({ open: false, id: null })}
+        onConfirm={doDelete}
+        title="Cancel Appointment"
+        message="Are you sure you want to cancel and delete this appointment booking?"
+        confirmLabel="Yes, Cancel"
+      />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

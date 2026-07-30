@@ -264,7 +264,7 @@ export const Billing = () => {
                       <span className="text-[10px] font-mono text-slate-400">{inv.patient_mrn}</span>
                     </td>
                     <td className="py-3.5 px-4">{inv.doctor_name || 'N/A'}</td>
-                    <td className="py-3.5 px-4 font-extrabold text-slate-900 dark:text-white">${inv.grand_total.toFixed(2)}</td>
+                    <td className="py-3.5 px-4 font-extrabold text-slate-900 dark:text-white">₹{inv.grand_total.toFixed(2)}</td>
                     <td className="py-3.5 px-4 font-medium">{inv.payment_method}</td>
                     <td className="py-3.5 px-4">
                       <Badge variant={inv.status === 'Paid' ? 'green' : inv.status === 'Pending' ? 'red' : 'yellow'}>
@@ -416,7 +416,7 @@ export const Billing = () => {
                     onChange={(e) => handleItemChange(idx, 'unit_price', e.target.value)}
                     className="w-24 px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs"
                   />
-                  <span className="w-20 font-bold text-right">${(item.total || 0).toFixed(2)}</span>
+                          <span className="w-20 font-bold text-right">₹{(item.total || 0).toFixed(2)}</span>
                   {formData.items.length > 1 && (
                     <button type="button" onClick={() => handleRemoveItem(idx)} className="p-1 text-rose-500">
                       <XCircle className="w-4 h-4" />
@@ -428,8 +428,8 @@ export const Billing = () => {
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs">
-            <span>Tax (6%): <b>${calculateTotals().tax.toFixed(2)}</b></span>
-            <span className="text-base font-extrabold text-emerald-600">Grand Total: ${calculateTotals().grandTotal.toFixed(2)}</span>
+            <span>Tax (6%): <b>₹{calculateTotals().tax.toFixed(2)}</b></span>
+            <span className="text-base font-extrabold text-emerald-600">Grand Total: ₹{calculateTotals().grandTotal.toFixed(2)}</span>
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">

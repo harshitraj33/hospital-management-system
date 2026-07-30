@@ -40,14 +40,14 @@ def generate_invoice_pdf(invoice_data: dict) -> bytes:
     elements = []
     
     # Header
-    elements.append(Paragraph("<b>MedPulse Hospital Management System</b>", title_style))
-    elements.append(Paragraph("123 Healthcare Blvd, Medical Suite 400 | Phone: +1 (800) 555-0199", subtitle_style))
+    elements.append(Paragraph("<b>Aarogya Hospital Management System</b>", title_style))
+    elements.append(Paragraph("12 MG Road, Andheri East, Mumbai - 400069 | Phone: +91 98765-43000", subtitle_style))
     elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#E2E8F0'), spaceAfter=15))
     
     # Meta Table
     meta_data = [
         [
-            Paragraph(f"<b>Invoice #:</b> {invoice_data.get('invoice_number', 'INV-001')}", normal_style),
+            Paragraph(f"<b>Invoice #:</b> {invoice_data.get('invoice_number', 'N/A')}", normal_style),
             Paragraph(f"<b>Date:</b> {invoice_data.get('created_at', '2026-07-29')}", normal_style)
         ],
         [
@@ -76,9 +76,9 @@ def generate_invoice_pdf(invoice_data: dict) -> bytes:
     for item in items:
         table_data.append([
             Paragraph(item.get('name', 'Service'), normal_style),
-            Paragraph(str(item.get('quantity', 1)), normal_style),
-            Paragraph(f"${item.get('unit_price', 0.0):.2f}", normal_style),
-            Paragraph(f"${item.get('total', 0.0):.2f}", normal_style),
+            Paragraph(str(item.get('quantity', 0)), normal_style),
+            Paragraph(f"₹{item.get('unit_price', 0.00):.2f}", normal_style),
+            Paragraph(f"₹{item.get('total', 0.00):.2f}", normal_style),
         ])
         
     items_table = Table(table_data, colWidths=[260, 60, 110, 110])
@@ -97,9 +97,9 @@ def generate_invoice_pdf(invoice_data: dict) -> bytes:
     grand_total = invoice_data.get('grand_total', total_amount + tax)
     
     summary_data = [
-        [Paragraph("<b>Subtotal:</b>", normal_style), Paragraph(f"${total_amount:.2f}", normal_style)],
-        [Paragraph("<b>Tax / Fees:</b>", normal_style), Paragraph(f"${tax:.2f}", normal_style)],
-        [Paragraph("<b>Grand Total:</b>", bold_style), Paragraph(f"<b>${grand_total:.2f}</b>", bold_style)],
+        [Paragraph("<b>Subtotal:</b>", normal_style), Paragraph(f"₹{total_amount:.2f}", normal_style)],
+        [Paragraph("<b>Tax / Fees:</b>", normal_style), Paragraph(f"₹{tax:.2f}", normal_style)],
+        [Paragraph("<b>Grand Total:</b>", bold_style), Paragraph(f"<b>₹{grand_total:.2f}</b>", bold_style)],
     ]
     summary_table = Table(summary_data, colWidths=[430, 110])
     summary_table.setStyle(TableStyle([
@@ -111,7 +111,7 @@ def generate_invoice_pdf(invoice_data: dict) -> bytes:
     
     # Footer
     elements.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#E2E8F0'), spaceAfter=10))
-    elements.append(Paragraph("Thank you for choosing MedPulse Hospital. For questions regarding this bill, contact billing@medpulse.org.", subtitle_style))
+    elements.append(Paragraph("Thank you for choosing Aarogya Hospital. For questions regarding this bill, contact billing@aarogyahospital.org.", subtitle_style))
     
     doc.build(elements)
     pdf_val = buffer.getvalue()

@@ -67,7 +67,7 @@ export const Dashboard = () => {
               Good day, {user?.full_name || 'Healthcare Professional'}!
             </h1>
             <p className="text-xs sm:text-sm text-blue-100 mt-1 max-w-xl">
-              MedPulse Hospital Management System is active. You have {stats?.scheduled_appointments || 0} scheduled appointments today.
+              Aarogya Hospital Management System is active. You have {stats?.scheduled_appointments || 0} scheduled appointments today.
             </p>
           </div>
 
@@ -115,7 +115,7 @@ export const Dashboard = () => {
         />
         <StatCard
           title="Hospital Revenue"
-          value={`$${stats?.total_revenue?.toLocaleString() || '0.00'}`}
+          value={`₹${stats?.total_revenue?.toLocaleString('en-IN') || '0.00'}`}
           icon={DollarSign}
           color="amber"
           subtext={`${stats?.low_stock_medicines || 0} Low Stock Alerts`}
