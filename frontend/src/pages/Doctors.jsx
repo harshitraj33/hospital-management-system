@@ -207,7 +207,7 @@ export const Doctors = () => {
               <div>
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white font-bold flex items-center justify-center text-base shadow-md">
+                    <div className="w-12 h-12 rounded-2xl bg-linear-to-tr from-emerald-500 to-teal-600 text-white font-bold flex items-center justify-center text-base shadow-md">
                       {d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                     </div>
                     <div>
