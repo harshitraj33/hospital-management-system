@@ -72,13 +72,15 @@ export const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/appointments')}
-              className="px-4 py-2.5 bg-white text-blue-600 font-bold text-xs rounded-xl hover:bg-blue-50 shadow-md transition flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Book Appointment</span>
-            </button>
+            {user?.role?.toLowerCase() !== 'doctor' && (
+              <button
+                onClick={() => navigate('/appointments')}
+                className="px-4 py-2.5 bg-white text-blue-600 font-bold text-xs rounded-xl hover:bg-blue-50 shadow-md transition flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Book Appointment</span>
+              </button>
+            )}
             <button
               onClick={() => navigate('/patients')}
               className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-xl border border-white/20 backdrop-blur-md transition flex items-center gap-2"

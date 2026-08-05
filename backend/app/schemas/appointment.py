@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 
 class AppointmentCreate(BaseModel):
-    patient_id: str
+    patient_id: Optional[str] = None   # Optional: omit for patient self-booking
     doctor_id: str
     appointment_date: str = Field(..., description="YYYY-MM-DD")
     appointment_time: str = Field(..., description="10:30 AM")
@@ -24,7 +24,7 @@ class AppointmentUpdate(BaseModel):
 class AppointmentResponse(BaseModel):
     id: str
     appointment_code: str
-    patient_id: str
+    patient_id: Optional[str] = None
     patient_name: Optional[str] = "Unknown Patient"
     doctor_id: str
     doctor_name: Optional[str] = "Unknown Doctor"

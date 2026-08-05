@@ -7,24 +7,39 @@ from app.schemas.appointment import AppointmentCreate, AppointmentUpdate
 
 class AppointmentService:
     @staticmethod
-    async def get_appointments(search: str = "", doctor_id: str = "", patient_id: str = "", status: str = "", date: str = "", page: int = 1, limit: int = 10):
+    async def get_appointments(search: str = "", doctor_id: str = "", patient_id: str = "", status: str = "", date: str = "", page: int = 1, limit: int = 10, current_user: dict = None):
         db = get_database()
         query = {}
+
+        # If logged in user is a patient, restrict to their own appointments only
+        if current_user and current_user.get("role", "").lower() == "patient":
+            patient_name = current_user.get("full_name", "")
+            user_id = str(current_user.get("_id", ""))
+            query["$or"] = [
+                {"patient_name": {"$regex": f"^{patient_name}$", "$options": "i"}},
+                {"created_by_user_id": user_id},
+                {"user_id": user_id}
+            ]
+        elif patient_id:
+            query["patient_id"] = patient_id
+
         if doctor_id:
             query["doctor_id"] = doctor_id
-        if patient_id:
-            query["patient_id"] = patient_id
         if status:
             query["status"] = status
         if date:
             query["appointment_date"] = date
         if search:
-            query["$or"] = [
+            search_clause = [
                 {"appointment_code": {"$regex": search, "$options": "i"}},
                 {"patient_name": {"$regex": search, "$options": "i"}},
                 {"doctor_name": {"$regex": search, "$options": "i"}},
                 {"reason": {"$regex": search, "$options": "i"}}
             ]
+            if "$or" in query:
+                query = {"$and": [{"$or": query["$or"]}, {"$or": search_clause}]}
+            else:
+                query["$or"] = search_clause
 
         skip = (page - 1) * limit
         total = await db.appointments.count_documents(query)
@@ -46,21 +61,28 @@ class AppointmentService:
         }
 
     @staticmethod
-    async def create_appointment(data: AppointmentCreate):
+    async def create_appointment(data: AppointmentCreate, current_user: dict = None):
         db = get_database()
         
         # Resolve patient name
         patient_name = "Unknown Patient"
-        try:
-            patient = await db.patients.find_one({"_id": ObjectId(data.patient_id)})
-            if patient:
-                patient_name = patient.get("full_name", patient_name)
-        except Exception:
-            pass
+        patient_id_stored = data.patient_id or ""
+
+        # Patient self-booking: patient_id is None/missing, use current user info
+        if current_user and current_user.get("role", "").lower() == "patient":
+            patient_name = current_user.get("full_name", "Unknown Patient")
+            patient_id_stored = str(current_user.get("_id", ""))
+        elif data.patient_id:
+            try:
+                patient = await db.patients.find_one({"_id": ObjectId(data.patient_id)})
+                if patient:
+                    patient_name = patient.get("full_name", patient_name)
+            except Exception:
+                pass
 
         # Resolve doctor name & department
         doctor_name = "Unknown Doctor"
-        department = "General"
+        department = data.department if hasattr(data, 'department') and data.department else "General"
         try:
             doctor = await db.doctors.find_one({"_id": ObjectId(data.doctor_id)})
             if doctor:
@@ -72,10 +94,13 @@ class AppointmentService:
         code = f"APT-{random.randint(1000, 9999)}"
         doc = data.model_dump()
         doc.update({
+            "patient_id": patient_id_stored,
             "appointment_code": code,
             "patient_name": patient_name,
             "doctor_name": doctor_name,
             "department": department,
+            "created_by_user_id": str(current_user.get("_id", "")) if current_user else "",
+            "user_id": str(current_user.get("_id", "")) if current_user else "",
             "created_at": datetime.now(timezone.utc).isoformat()
         })
         
@@ -84,6 +109,7 @@ class AppointmentService:
         if "_id" in doc:
             del doc["_id"]
         return doc
+
 
     @staticmethod
     async def update_appointment(appointment_id: str, data: AppointmentUpdate):

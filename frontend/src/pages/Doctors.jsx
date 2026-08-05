@@ -97,6 +97,26 @@ export const Doctors = () => {
     setIsModalOpen(true);
   };
 
+  const handleOpenEditModal = (doctor) => {
+    setEditingDoctor(doctor);
+    setFormData({
+      doctor_id: doctor.doctor_id || `DOC-${Math.floor(500 + Math.random() * 500)}`,
+      full_name: doctor.full_name || '',
+      email: doctor.email || '',
+      phone: doctor.phone || '',
+      department: doctor.department || 'Cardiology',
+      specialization: doctor.specialization || '',
+      qualification: doctor.qualification || '',
+      experience_years: doctor.experience_years ? String(doctor.experience_years) : '',
+      consultation_fee: doctor.consultation_fee ? String(doctor.consultation_fee) : '',
+      available_days: doctor.available_days || ['Monday', 'Wednesday', 'Friday'],
+      shift_hours: doctor.shift_hours || '09:00 AM - 05:00 PM',
+      status: doctor.status || 'Active'
+    });
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
@@ -245,12 +265,20 @@ export const Doctors = () => {
                 </div>
 
                 {isAdmin && (
-                  <button
-                    onClick={() => handleDelete(d.id)}
-                    className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 text-xs font-semibold rounded-lg transition"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleOpenEditModal(d)}
+                      className="px-3 py-1.5 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 text-xs font-semibold rounded-lg transition"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(d.id)}
+                      className="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 text-xs font-semibold rounded-lg transition"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -266,11 +294,11 @@ export const Doctors = () => {
         limit={limit}
       />
 
-      {/* Add Doctor Modal */}
+      {/* Add/Edit Doctor Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Add Doctor Profile"
+        title={editingDoctor ? `Edit Doctor Profile (${editingDoctor.doctor_id || editingDoctor.full_name})` : 'Add Doctor Profile'}
       >
         {formError && (
           <div className="mb-4 p-3 rounded-xl bg-rose-500/10 text-rose-600 text-xs flex items-center gap-2">
@@ -280,7 +308,7 @@ export const Doctors = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold mb-1">Doctor ID</label>
               <input
@@ -304,7 +332,7 @@ export const Doctors = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold mb-1">Email</label>
               <input
@@ -327,7 +355,7 @@ export const Doctors = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold mb-1">Department</label>
               <select
@@ -353,7 +381,7 @@ export const Doctors = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block font-semibold mb-1">Qualification</label>
               <input
@@ -402,7 +430,7 @@ export const Doctors = () => {
               disabled={submitting}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md"
             >
-              {submitting ? 'Saving...' : 'Save Doctor'}
+              {submitting ? 'Saving...' : editingDoctor ? 'Update Doctor Profile' : 'Save Doctor'}
             </button>
           </div>
         </form>

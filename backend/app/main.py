@@ -4,7 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.database.mongodb import connect_to_mongo, close_mongo_connection
+from app.database.mongodb import connect_to_mongo, close_mongo_connection, db_instance
+from app.config.settings import settings
 from app.routes import auth, users, patients, doctors, appointments, pharmacy, billing, reports, dashboard
 
 logging.basicConfig(level=logging.INFO)
@@ -58,8 +59,19 @@ app.include_router(dashboard.router)
 
 @app.get("/", tags=["Health Check"])
 async def root():
+    mongo_status = "connected"
+    try:
+        if db_instance.client:
+            await db_instance.client.admin.command('ping')
+        else:
+            mongo_status = "disconnected"
+    except Exception:
+        mongo_status = "error"
+
     return {
         "status": "online",
+        "database": mongo_status,
+        "database_name": settings.DATABASE_NAME,
         "app": "MedPulse Hospital Management System Backend API",
         "docs": "/docs",
         "version": "1.0.0"

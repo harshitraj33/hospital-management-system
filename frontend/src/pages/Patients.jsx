@@ -23,7 +23,8 @@ import { useAuth } from '../context/AuthContext';
 
 export const Patients = () => {
   const { user } = useAuth();
-  const isStaff = ['admin', 'doctor', 'pharmacist'].includes(user?.role?.toLowerCase());
+  const userRole = user?.role?.toLowerCase() || 'patient';
+  const isAdmin = userRole === 'admin';
 
   const [patients, setPatients] = useState([]);
   const [total, setTotal] = useState(0);
@@ -199,7 +200,7 @@ export const Patients = () => {
           </p>
         </div>
 
-        {isStaff && (
+        {isAdmin && (
           <button
             onClick={handleOpenCreateModal}
             className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2"
@@ -309,7 +310,7 @@ export const Patients = () => {
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      {isStaff && (
+                      {isAdmin && (
                         <button
                           onClick={() => handleOpenEditModal(p)}
                           className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition"
@@ -358,7 +359,7 @@ export const Patients = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">MRN Number</label>
               <input
@@ -382,7 +383,7 @@ export const Patients = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Age *</label>
               <input
@@ -421,7 +422,7 @@ export const Patients = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone Number *</label>
               <input

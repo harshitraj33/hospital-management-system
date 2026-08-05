@@ -19,17 +19,17 @@ export const Sidebar = ({ isOpen, onClose }) => {
   const role = user?.role?.toLowerCase() || 'patient';
 
   const navItems = [
-    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'doctor', 'patient', 'pharmacist'] },
-    { label: 'Patients', path: '/patients', icon: Users, roles: ['admin', 'doctor', 'pharmacist'] },
-    { label: 'Doctors', path: '/doctors', icon: UserCheck, roles: ['admin', 'doctor', 'patient'] },
+    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'doctor', 'pharmacist'] },
+    { label: 'Patients', path: '/patients', icon: Users, roles: ['admin', 'doctor'] },
+    { label: 'Doctors', path: '/doctors', icon: UserCheck, roles: ['admin'] },
     { label: 'Appointments', path: '/appointments', icon: Calendar, roles: ['admin', 'doctor', 'patient'] },
     { label: 'Pharmacy', path: '/pharmacy', icon: Pill, roles: ['admin', 'doctor', 'pharmacist'] },
-    { label: 'Billing & Invoices', path: '/billing', icon: Receipt, roles: ['admin', 'doctor', 'pharmacist', 'patient'] },
+    { label: 'Billing & Invoices', path: '/billing', icon: Receipt, roles: ['admin', 'pharmacist'] },
     { label: 'Medical Reports', path: '/reports', icon: FileText, roles: ['admin', 'doctor', 'patient'] },
     { label: 'My Profile', path: '/profile', icon: UserCircle, roles: ['admin', 'doctor', 'patient', 'pharmacist'] },
   ];
 
-  const filteredNavItems = navItems.filter(item => item.roles.includes(role));
+  const filteredNavItems = navItems.filter(item => role === 'admin' || item.roles.includes(role));
 
   return (
     <>

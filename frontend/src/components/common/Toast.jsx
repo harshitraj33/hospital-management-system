@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import ReactDOM from 'react-dom';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export const Toast = ({ message, type = 'success', onClose, duration = 4000 }) => {
@@ -24,8 +25,8 @@ export const Toast = ({ message, type = 'success', onClose, duration = 4000 }) =
     info: <Info className="w-5 h-5" />
   };
 
-  return (
-    <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 animate-slide-up backdrop-blur-md">
+  return ReactDOM.createPortal(
+    <div className="fixed bottom-5 right-5 z-[10001] flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 animate-slide-up backdrop-blur-md">
       <div className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg ${bgStyles[type]}`}>
         {icons[type]}
         <span className="text-sm font-medium">{message}</span>
@@ -33,6 +34,7 @@ export const Toast = ({ message, type = 'success', onClose, duration = 4000 }) =
           <X className="w-4 h-4" />
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

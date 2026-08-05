@@ -26,10 +26,33 @@ const ProtectedRoute = ({ children }) => {
 };
 
 const PublicOnlyRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   if (loading) return <div className="min-h-screen bg-slate-950 flex items-center justify-center"><LoadingSpinner size="lg" /></div>;
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated) {
+    const role = user?.role?.toLowerCase() || 'patient';
+    const targetPath = role === 'patient' ? '/appointments' : '/dashboard';
+    return <Navigate to={targetPath} replace />;
+  }
   return children;
+};
+
+const RoleRoute = ({ children, allowedRoles }) => {
+  const { user } = useAuth();
+  const role = user?.role?.toLowerCase() || 'patient';
+
+  if (role === 'admin' || allowedRoles.includes(role)) {
+    return children;
+  }
+
+  // Redirect to first allowed page if unauthorized
+  const defaultPath = role === 'patient' ? '/appointments' : '/dashboard';
+  return <Navigate to={defaultPath} replace />;
+};
+
+const RootRedirect = () => {
+  const { user } = useAuth();
+  const role = user?.role?.toLowerCase() || 'patient';
+  return <Navigate to={role === 'patient' ? '/appointments' : '/dashboard'} replace />;
 };
 
 export default function App() {
@@ -54,15 +77,47 @@ export default function App() {
                 <MainLayout />
               </ProtectedRoute>
             }>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/patients" element={<Patients />} />
-              <Route path="/doctors" element={<Doctors />} />
-              <Route path="/appointments" element={<Appointments />} />
-              <Route path="/pharmacy" element={<Pharmacy />} />
-              <Route path="/billing" element={<Billing />} />
-              <Route path="/reports" element={<MedicalReports />} />
-              <Route path="/profile" element={<Profile />} />
+              <Route path="/" element={<RootRedirect />} />
+              <Route path="/dashboard" element={
+                <RoleRoute allowedRoles={['admin', 'doctor', 'pharmacist']}>
+                  <Dashboard />
+                </RoleRoute>
+              } />
+              <Route path="/patients" element={
+                <RoleRoute allowedRoles={['admin', 'doctor']}>
+                  <Patients />
+                </RoleRoute>
+              } />
+              <Route path="/doctors" element={
+                <RoleRoute allowedRoles={['admin']}>
+                  <Doctors />
+                </RoleRoute>
+              } />
+              <Route path="/appointments" element={
+                <RoleRoute allowedRoles={['admin', 'doctor', 'patient']}>
+                  <Appointments />
+                </RoleRoute>
+              } />
+              <Route path="/pharmacy" element={
+                <RoleRoute allowedRoles={['admin', 'doctor', 'pharmacist']}>
+                  <Pharmacy />
+                </RoleRoute>
+              } />
+              <Route path="/billing" element={
+                <RoleRoute allowedRoles={['admin', 'pharmacist']}>
+                  <Billing />
+                </RoleRoute>
+              } />
+              <Route path="/reports" element={
+                <RoleRoute allowedRoles={['admin', 'doctor', 'patient']}>
+                  <MedicalReports />
+                </RoleRoute>
+              } />
+              <Route path="/profile" element={
+                <RoleRoute allowedRoles={['admin', 'doctor', 'patient', 'pharmacist']}>
+                  <Profile />
+                </RoleRoute>
+              } />
             </Route>
 
             {/* 404 Fallback */}

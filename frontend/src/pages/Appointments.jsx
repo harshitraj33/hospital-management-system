@@ -17,7 +17,8 @@ import {
   XCircle, 
   Edit,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  Sparkles
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -42,27 +43,77 @@ export const Appointments = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
-
   const [formData, setFormData] = useState({
     patient_id: '',
+    department: '',
     doctor_id: '',
     appointment_date: new Date().toISOString().split('T')[0],
     appointment_time: '10:00 AM',
-    reason: '',
+    reason: 'General Health Consultation / Annual Checkup',
     type: 'Consultation',
     status: 'Scheduled',
     notes: ''
   });
+
+  const [symptomExplanation, setSymptomExplanation] = useState('');
+  const [suggestedDepartment, setSuggestedDepartment] = useState(null);
+
+  const reasonOptions = [
+    'General Health Consultation / Annual Checkup',
+    'Chest Pain, Palpitations & Cardiovascular Symptoms',
+    'Severe Headache, Migraine & Numbness',
+    'Joint Pain, Bone Fracture & Mobility Issue',
+    'Fever, Cough, Cold & Child Health Care',
+    'Skin Rash, Acne, Allergy & Infection',
+    'Tumor, Chronic Mass & Special Care'
+  ];
+
+  const handleSymptomAnalysis = (text) => {
+    setSymptomExplanation(text);
+    const lower = text.toLowerCase();
+    
+    let rec = null;
+    if (lower.includes('chest') || lower.includes('heart') || lower.includes('palpitation') || lower.includes('bp') || lower.includes('blood pressure') || lower.includes('cardio')) {
+      rec = { name: 'Cardiology', reason: 'Detected cardiovascular / heart symptoms.' };
+    } else if (lower.includes('headache') || lower.includes('brain') || lower.includes('dizzy') || lower.includes('nerve') || lower.includes('seizure') || lower.includes('paralysis')) {
+      rec = { name: 'Neurology', reason: 'Detected neurological / nerve symptoms.' };
+    } else if (lower.includes('bone') || lower.includes('joint') || lower.includes('fracture') || lower.includes('knee') || lower.includes('back pain') || lower.includes('spine')) {
+      rec = { name: 'Orthopedics', reason: 'Detected musculoskeletal / bone & joint symptoms.' };
+    } else if (lower.includes('child') || lower.includes('baby') || lower.includes('kid') || lower.includes('pediatric') || lower.includes('infant')) {
+      rec = { name: 'Pediatrics', reason: 'Detected pediatric / child health symptoms.' };
+    } else if (lower.includes('skin') || lower.includes('rash') || lower.includes('itching') || lower.includes('acne') || lower.includes('dermat')) {
+      rec = { name: 'Dermatology', reason: 'Detected dermatological / skin condition symptoms.' };
+    } else if (lower.includes('cancer') || lower.includes('tumor') || lower.includes('lump') || lower.includes('chemo')) {
+      rec = { name: 'Oncology', reason: 'Detected specialized oncology / tumor symptoms.' };
+    } else if (text.trim().length > 3) {
+      rec = { name: 'General Medicine', reason: 'Broad medical consultation recommended.' };
+    }
+
+    setSuggestedDepartment(rec);
+  };
+
+  const applySuggestedDepartment = (deptName) => {
+    const matchingDoc = doctorsList.find(d => d.department === deptName);
+    setFormData(prev => ({
+      ...prev,
+      department: deptName,
+      doctor_id: matchingDoc?.id || ''
+    }));
+    setToast({ message: `Applied suggested department: ${deptName}`, type: 'success' });
+  };
 
   useEffect(() => {
     fetchAppointments();
   }, [page, search, statusFilter]);
 
   useEffect(() => {
-    // Pre-fetch patients and doctors for form options
-    patientService.getPatients({ limit: 100 }).then(res => setPatientsList(res.items)).catch(() => {});
+    // Only fetch patient list for admin/doctor — patients only see themselves
+    const isPatientRole = user?.role?.toLowerCase() === 'patient';
+    if (!isPatientRole) {
+      patientService.getPatients({ limit: 100 }).then(res => setPatientsList(res.items)).catch(() => {});
+    }
     doctorService.getDoctors({ limit: 100 }).then(res => setDoctorsList(res.items)).catch(() => {});
-  }, []);
+  }, [user?.role]);
 
   const fetchAppointments = async () => {
     try {
@@ -84,35 +135,58 @@ export const Appointments = () => {
   };
 
   const handleOpenModal = () => {
+    const isPatientUser = user?.role?.toLowerCase() === 'patient';
     setFormData({
-      patient_id: patientsList[0]?.id || '',
-      doctor_id: doctorsList[0]?.id || '',
+      // For patients: use 'self' as a sentinel; backend will use current_user's name
+      patient_id: isPatientUser ? 'self' : (patientsList[0]?.id || ''),
+      patient_name_override: isPatientUser ? (user?.full_name || '') : '',
+      department: '',
+      doctor_id: '',
       appointment_date: new Date().toISOString().split('T')[0],
       appointment_time: '10:00 AM',
-      reason: 'Routine checkup',
+      reason: 'General Health Consultation / Annual Checkup',
       type: 'Consultation',
       status: 'Scheduled',
       notes: ''
     });
+    setSymptomExplanation('');
+    setSuggestedDepartment(null);
     setFormError('');
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.patient_id || !formData.doctor_id || !formData.reason) {
-      setFormError('Please select a patient, doctor, and provide a reason.');
+    const isPatientUser = user?.role?.toLowerCase() === 'patient';
+
+    if (!formData.department) {
+      setFormError('Please select a department first.');
       return;
+    }
+    if (!formData.doctor_id) {
+      setFormError('Please select a doctor from the chosen department.');
+      return;
+    }
+    if (!isPatientUser && !formData.patient_id) {
+      setFormError('Please select a patient.');
+      return;
+    }
+
+    // Build the payload — for patient self-booking, strip patient_id so backend uses current_user
+    const payload = { ...formData };
+    if (isPatientUser) {
+      delete payload.patient_id;
+      delete payload.patient_name_override;
     }
 
     setSubmitting(true);
     try {
-      await appointmentService.createAppointment(formData);
-      setToast({ message: 'Appointment booked successfully!', type: 'success' });
+      await appointmentService.createAppointment(payload);
+      setToast({ message: 'Appointment booked successfully! ✓', type: 'success' });
       setIsModalOpen(false);
       fetchAppointments();
     } catch (err) {
-      setFormError(err.response?.data?.detail || 'Failed to book appointment.');
+      setFormError(err.response?.data?.detail || 'Failed to book appointment. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -168,13 +242,15 @@ export const Appointments = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleOpenModal}
-          className="px-4 py-2.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-violet-600/20 transition flex items-center justify-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Book New Appointment</span>
-        </button>
+        {user?.role?.toLowerCase() !== 'doctor' && (
+          <button
+            onClick={handleOpenModal}
+            className="px-4 py-2.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-violet-600/20 transition flex items-center justify-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Book New Appointment</span>
+          </button>
+        )}
       </div>
 
       {/* Search & Filter */}
@@ -300,37 +376,97 @@ export const Appointments = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block font-semibold mb-1">Select Patient *</label>
-            <select
-              required
-              value={formData.patient_id}
-              onChange={(e) => setFormData({ ...formData, patient_id: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
-            >
-              <option value="">Select a patient...</option>
-              {patientsList.map(p => (
-                <option key={p.id} value={p.id}>{p.full_name} ({p.mrn})</option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              {user?.role?.toLowerCase() === 'patient' ? (
+                // Patient users: locked to themselves — no other patients visible
+                <div>
+                  <label className="block font-semibold mb-1">Patient</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-violet-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                      {user?.full_name?.charAt(0) || 'P'}
+                    </span>
+                    <span className="font-semibold">{user?.full_name} <span className="font-normal text-slate-400">(You)</span></span>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="block font-semibold mb-1">Select Patient *</label>
+                  <select
+                    required
+                    value={formData.patient_id}
+                    onChange={(e) => setFormData({ ...formData, patient_id: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+                  >
+                    <option value="">Select a patient...</option>
+                    {patientsList.map(p => (
+                      <option key={p.id} value={p.id}>{p.full_name} ({p.mrn})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1">1. Select Department *</label>
+              <select
+                required
+                value={formData.department}
+                onChange={(e) => {
+                  const newDept = e.target.value;
+                  const matchingDoc = doctorsList.find(d => d.department === newDept);
+                  setFormData({ 
+                    ...formData, 
+                    department: newDept,
+                    doctor_id: matchingDoc?.id || ''
+                  });
+                }}
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+              >
+                <option value="">-- Choose Department First --</option>
+                {['Cardiology', 'Neurology', 'Orthopedics', 'Pediatrics', 'General Medicine', 'Dermatology', 'Oncology'].map(dept => (
+                  <option key={dept} value={dept}>{dept}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>
-            <label className="block font-semibold mb-1">Select Doctor *</label>
+            <label className="block font-semibold mb-1">2. Assigned Doctor in Department *</label>
             <select
               required
+              disabled={!formData.department}
               value={formData.doctor_id}
               onChange={(e) => setFormData({ ...formData, doctor_id: e.target.value })}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+              className={`w-full px-3 py-2 border rounded-xl transition ${
+                !formData.department 
+                  ? 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 cursor-not-allowed'
+                  : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
+              }`}
             >
-              <option value="">Select a doctor...</option>
-              {doctorsList.map(d => (
-                <option key={d.id} value={d.id}>{d.full_name} — {d.department} ({d.specialization})</option>
-              ))}
+              {!formData.department ? (
+                <option value="">-- Please Select a Department First --</option>
+              ) : doctorsList.filter(d => d.department === formData.department).length === 0 ? (
+                <option value="">No available doctors in {formData.department}</option>
+              ) : (
+                <>
+                  <option value="">Select a doctor from {formData.department}...</option>
+                  {doctorsList
+                    .filter(d => d.department === formData.department)
+                    .map(d => (
+                      <option key={d.id} value={d.id}>{d.full_name} — {d.specialization}</option>
+                    ))}
+                </>
+              )}
             </select>
+            {!formData.department && (
+              <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium">
+                * Select a department above to unlock assigned doctor selection.
+              </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold mb-1">Appointment Date</label>
               <input
@@ -355,31 +491,56 @@ export const Appointments = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-3 p-3.5 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200/80 dark:border-slate-800">
             <div>
-              <label className="block font-semibold mb-1">Appointment Type</label>
+              <label className="block font-semibold mb-1 text-slate-900 dark:text-white">Reason for Visit *</label>
               <select
-                value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
-              >
-                <option value="Consultation">Consultation</option>
-                <option value="Follow-up">Follow-up</option>
-                <option value="Emergency">Emergency</option>
-                <option value="Routine Checkup">Routine Checkup</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-semibold mb-1">Reason for Visit *</label>
-              <input
-                type="text"
                 required
                 value={formData.reason}
                 onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-                placeholder="e.g. Chest pain, Routine Blood Test review"
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+                className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl"
+              >
+                {reasonOptions.map((r, idx) => (
+                  <option key={idx} value={r}>{r}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1 text-slate-900 dark:text-white flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+                  Describe Your Symptoms / Medical Condition (Optional)
+                </span>
+                <span className="text-[10px] text-blue-500 font-normal">Smart Department Suggester</span>
+              </label>
+              <textarea
+                rows={2}
+                value={symptomExplanation}
+                onChange={(e) => handleSymptomAnalysis(e.target.value)}
+                placeholder="e.g. I have been feeling sharp chest pain with high blood pressure and palpitations..."
+                className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs focus:outline-none focus:border-blue-500"
               />
             </div>
+
+            {suggestedDepartment && (
+              <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between animate-fade-in">
+                <div>
+                  <p className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Recommended Department: <span className="underline uppercase tracking-wide">{suggestedDepartment.name}</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{suggestedDepartment.reason}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => applySuggestedDepartment(suggestedDepartment.name)}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold rounded-lg shadow-sm transition shrink-0"
+                >
+                  Select {suggestedDepartment.name}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
